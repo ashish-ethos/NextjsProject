@@ -1,4 +1,6 @@
+// Alternative userModel.js (JavaScript version)
 import mongoose from "mongoose";
+import jwt from "jsonwebtoken";
 
 const userSchema = new mongoose.Schema(
   {
@@ -12,7 +14,6 @@ const userSchema = new mongoose.Schema(
     },
     email: {
       type: String,
-
       required: [true, "Email is required"],
       unique: true,
       trim: true,
@@ -27,36 +28,47 @@ const userSchema = new mongoose.Schema(
     role: {
       type: String,
       enum: ["user", "admin"],
-      default: "user", // Default role is 'user'
+      default: "user",
     },
     password: {
       type: String,
-      required: true,
+      required: [true, "Password is required"],
       minlength: 6,
       maxlength: 128,
-      select: false, 
+      select: false,
     },
     forgotPasswordToken: {
       type: String,
-      select: false, 
-      verifyToken: {
-        type: String,
-        select: false, 
-      },
-
-      expires: {
-        type: Date,
-        default: Date.now,
-      },
+      select: false,
     },
-    createdAt: {
+    forgotPasswordTokenExpiry: {
       type: Date,
-      default: Date.now,
+      select: false,
+    },
+    verifyToken: {
+      type: String,
+      select: false,
+    },
+    verifyTokenExpiry: {
+      type: Date,
+      select: false,
     },
   },
   {
-    timestamps: true, // Automatically manage createdAt and updatedAt fields
+    timestamps: true,
   }
 );
+
+userSchema.methods.generateAuthToken = function () {
+  if (!process.env.TOKEN_SECRET) {
+    throw new Error("TOKEN_SECRET is not defined");
+  }
+  return jwt.sign(
+    { id: this._id, email: this.email, role: this.role },
+    process.env.TOKEN_SECRET,
+    { expiresIn: "1d" }
+  );
+};
+
 const User = mongoose.model("User", userSchema);
 export default User;

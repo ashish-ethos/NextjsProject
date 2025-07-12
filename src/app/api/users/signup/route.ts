@@ -1,50 +1,52 @@
-import {connect} from "@/dbConfig/dbConfig";
+import { connectToDatabase } from "@/dbConfig/dbConfig";
 import User from "@/models/userModel";
-import { NextResponse, NextRequest } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 
-
-
-connect()
-
+connectToDatabase();
 
 export async function POST(request: NextRequest) {
   try {
-    const { name, email, password } = await request.json();
+    const { username, email, password } = await request.json();
+
+    // Input validation
+    if (!username || !email || !password) {
+      return NextResponse.json(
+        { error: "All fields are required" },
+        { status: 400 }
+      );
+    }
 
     // Check if user already exists
-    const existingUser = await User.findOne
-    ({ email }).select("+password +verifyToken +forgotPasswordToken");
+    const existingUser = await User.findOne({ $or: [{ email }, { username }] });
     if (existingUser) {
-      return NextResponse.json({ error: "User already exists" }, { status: 400 });
+      return NextResponse.json(
+        { error: "User with this email or username already exists" },
+        { status: 400 }
+      );
     }
+
     // Hash password
     const hashedPassword = await bcrypt.hash(password, 10);
+
     // Create new user
     const newUser = new User({
-      name,
+      username,
       email,
       password: hashedPassword,
-      verifyToken: null, // Set to null initially
-      forgotPasswordToken: null, // Set to null initially
     });
+
     await newUser.save();
-    // Return success response
-    return NextResponse.json({ message: "User created successfully" }, { status: 201
-    });
-    }
-    catch (error) {
-      console.error("Error creating user:", error);
-      return NextResponse.json({ error: "Internal server error" }, { status: 500 });
-    }
-    }
-export async function GET(request: NextRequest) {
-  try {
-    const users = await User.find().select("+password +verifyToken +forgotPasswordToken");
-    return NextResponse.json(users, { status: 200 });
-  } catch (error) {
-    console.error("Error fetching users:", error);
-    return NextResponse.json({ error: "Internal server error" }, { status: 500 });
+
+    return NextResponse.json(
+      { message: "User created successfully" },
+      { status: 201 }
+    );
+  } catch (error: any) {
+    console.error("Error creating user:", error);
+    return NextResponse.json(
+      { error: "Internal server error" },
+      { status: 500 }
+    );
   }
-}               
 }
