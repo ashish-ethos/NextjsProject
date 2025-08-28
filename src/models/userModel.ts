@@ -1,8 +1,7 @@
-// Alternative userModel.js (JavaScript version)
-import mongoose from "mongoose";
+import mongoose, { Schema, models, model } from "mongoose";
 import jwt from "jsonwebtoken";
 
-const userSchema = new mongoose.Schema(
+const userSchema = new Schema(
   {
     username: {
       type: String,
@@ -19,10 +18,10 @@ const userSchema = new mongoose.Schema(
       trim: true,
       lowercase: true,
       validate: {
-        validator: function (v) {
+        validator: function (v: string) {
           return /^[\w-]+(\.[\w-]+)*@([\w-]+\.)+[a-zA-Z]{2,7}$/.test(v);
         },
-        message: (props) => `${props.value} is not a valid email!`,
+        message: (props: any) => `${props.value} is not a valid email!`,
       },
     },
     role: {
@@ -59,6 +58,7 @@ const userSchema = new mongoose.Schema(
   }
 );
 
+// Add instance method
 userSchema.methods.generateAuthToken = function () {
   if (!process.env.TOKEN_SECRET) {
     throw new Error("TOKEN_SECRET is not defined");
@@ -70,5 +70,7 @@ userSchema.methods.generateAuthToken = function () {
   );
 };
 
-const User = mongoose.model("User", userSchema);
+// ✅ Prevent OverwriteModelError
+const User = models.User || model("User", userSchema);
+
 export default User;
